@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(EMPLOYEE)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  employee  Employee?
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Employee {
+  id           Int          @id @default(autoincrement())
+  userId       Int          @unique
+  departmentId Int?
+  jobTitle     String
+  salary       Float
+  hireDate     DateTime
+  contractUrl  String?
+
+  user         User         @relation(fields: [userId], references: [id])
+  department   Department?  @relation(fields: [departmentId], references: [id])
+  attendance   Attendance[]
+  leaves       Leave[]
+  payrolls     Payroll[]
+
+  @@index([userId])
+  @@index([departmentId])
+  @@index([jobTitle])
+  @@index([hireDate])
+}
+
+model Department {
+  id        Int        @id @default(autoincrement())
+  name      String     @unique
+  employees Employee[]
+}
+
+model Attendance {
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
+  date        DateTime
+  checkIn     DateTime?
+  checkOut    DateTime?
+  hoursWorked Float?
+
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+
+  @@index([employeeId])
+  @@index([date])
+  @@index([employeeId, date])
+}
+
+model Leave {
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
+  startDate   DateTime
+  endDate     DateTime
+  type        LeaveType
+  status      LeaveStatus @default(PENDING)
+
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([startDate])
+  @@index([employeeId, status])
+}
+
+model Payroll {
+  id          Int       @id @default(autoincrement())
+  employeeId  Int
+  month       String    // e.g. "2025-09"
+  baseSalary  Float
+  bonuses     Float     @default(0)
+  deductions  Float     @default(0)
+  tax         Float     @default(0)
+  netSalary   Float
+  payslipUrl  String?
+  createdAt   DateTime  @default(now())
+
+  employee    Employee  @relation(fields: [employeeId], references: [id])
+
+  @@index([employeeId])
+  @@index([month])
+  @@index([createdAt])
+  @@index([employeeId, month])
+}
+
+enum Role {
+  SUPER_ADMIN
+  HR_MANAGER
+  EMPLOYEE
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
